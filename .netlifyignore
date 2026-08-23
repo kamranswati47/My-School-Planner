@@ -1,0 +1,11 @@
+# Local dependencies and build artefacts are recreated by Netlify.
+node_modules/
+.next/
+dist/
+out/
+.vinext/
+.wrangler/
+docx-qa/
+
+# Keep local credentials out of the deployment archive.
+.env*
