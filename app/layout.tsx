@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'My School Planner ver-1.0',
+  title: 'My School Planner ver-2.0',
   description: 'Create, review and save daily lesson plans.',
   manifest: '/manifest.webmanifest',
   icons: {

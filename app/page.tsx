@@ -467,6 +467,7 @@ export default function Home() {
   const [hasError, setHasError] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const hasRestoredRef = useRef(false);
+  const saveDraftRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
@@ -533,6 +534,17 @@ export default function Home() {
     }, 900);
     return () => window.clearTimeout(saveTimer);
   }, [plan]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        saveDraftRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const topicLabel = useMemo(() => displayTopic(plan), [plan]);
 
@@ -617,7 +629,14 @@ export default function Home() {
     }
   };
 
+  const flushActiveEdit = () => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  };
+
   const saveDraft = () => {
+    flushActiveEdit();
     try {
       window.localStorage.setItem(draftStorageKey, JSON.stringify(plan));
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -643,6 +662,10 @@ export default function Home() {
       setNotice({ text: 'Could not save on this device (storage full or blocked).', tone: 'error' });
     }
   };
+
+  useEffect(() => {
+    saveDraftRef.current = saveDraft;
+  });
 
   const loadSavedLesson = (entry: SavedLessonEntry) => {
     setPlan(entry.plan);
@@ -688,6 +711,7 @@ export default function Home() {
   };
 
   const downloadDocx = async () => {
+    flushActiveEdit();
     try {
       await downloadLessonPlannerDocx(plan);
       setNotice({ text: 'Word document downloaded', tone: 'success' });
@@ -702,7 +726,7 @@ export default function Home() {
       <header className="topbar">
         <div className="brand-block">
           <img className="brand-mark" src="/brand/kks-logo.png" alt="KKS" />
-          <div><p>My School Planner <span className="version-label">ver-1.0</span></p><span>Plan · Review · Save</span></div>
+          <div><p>My School Planner <span className="version-label">ver-2.0</span></p><span>Plan · Review · Save</span></div>
         </div>
         <div className="topbar-actions">
           <span className={`status-pill status-pill--${statusInfo.tone}`}><i /> {statusInfo.label}</span>
@@ -813,7 +837,7 @@ export default function Home() {
               <button className={isPreviewEditing ? 'icon-button icon-button--active' : 'icon-button'} type="button" onClick={() => setIsPreviewEditing((editing) => !editing)} aria-label="Edit document">{isPreviewEditing ? 'Done editing' : 'Edit document'}</button>
               <button className="icon-button" type="button" onClick={sharePreview} aria-label="Share planner">Share</button>
               <button className="icon-button" type="button" onClick={downloadDocx} aria-label="Download Word document">Download .docx</button>
-              <button className="icon-button" type="button" onClick={() => window.print()} aria-label="Print planner">Print / PDF</button>
+              <button className="icon-button" type="button" onClick={() => { flushActiveEdit(); window.print(); }} aria-label="Print planner">Print / PDF</button>
             </div>
           </div>
           {isPreviewEditing && (
