@@ -21,17 +21,15 @@ const allBorders = { top: border, bottom: border, left: border, right: border, i
 const noBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder, insideHorizontal: noBorder, insideVertical: noBorder };
 
 function label(text: string) {
-  return new TextRun({ text, bold: true, font: 'Times New Roman', size: 24 });
+  return new TextRun({ text, bold: true, font: 'Times New Roman', size: 22 });
 }
 
 function body(text: string, options: { italics?: boolean; bold?: boolean } = {}) {
-  const words = text.split(/\s+/).filter(Boolean);
-  const compact = words.length > 38 ? `${words.slice(0, 38).join(' ')}…` : text;
-  return new TextRun({ text: compact, font: 'Calibri', size: 20, italics: options.italics, bold: options.bold });
+  return new TextRun({ text, font: 'Calibri', size: 20, italics: options.italics, bold: options.bold });
 }
 
 function planTitle() {
-  return new TextRun({ text: 'DAILY LESSON PLAN', bold: true, underline: { type: UnderlineType.SINGLE }, font: 'Times New Roman', size: 24 });
+  return new TextRun({ text: 'DAILY LESSON PLAN', bold: true, underline: { type: UnderlineType.SINGLE }, font: 'Times New Roman', size: 23 });
 }
 
 function line(children: TextRun[], options: { align?: (typeof AlignmentType)[keyof typeof AlignmentType]; tabStops?: { type: (typeof TabStopType)[keyof typeof TabStopType]; position: number }[]; bullet?: boolean } = {}) {
@@ -40,7 +38,7 @@ function line(children: TextRun[], options: { align?: (typeof AlignmentType)[key
     alignment: options.align,
     tabStops: options.tabStops,
     bullet: options.bullet ? { level: 0 } : undefined,
-    spacing: { before: 0, after: 0, line: 205 },
+    spacing: { before: 0, after: 0, line: 200 },
   });
 }
 
@@ -65,7 +63,7 @@ function splitRow(leftLabel: string, leftValue: string, rightLabel: string, righ
       body('\t'),
       label(rightLabel),
       body(` ${rightValue}`),
-    ], { tabStops: [{ type: TabStopType.LEFT, position: 5_670 }] }),
+    ], { tabStops: [{ type: TabStopType.LEFT, position: 5_400 }] }),
   ]);
 }
 
@@ -81,14 +79,28 @@ function safeFilePart(value: string) {
   return value.trim().replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'lesson';
 }
 
+function sloParagraphs(slos: string[]) {
+  const items = slos.map((item) => item.trim()).filter(Boolean);
+  if (items.length <= 1) {
+    return [line([label('SLO (s):'), body(` ${items[0] ?? ''}`)])];
+  }
+  return [
+    line([label('SLO (s):')]),
+    ...items.map(listLine),
+  ];
+}
+
 /** Builds a Word document using the exact 17-row lesson-plan order. */
 export function buildLessonPlannerDocx(plan: LessonPlan) {
+  const vocabularyItems = plan.vocabulary.map((item) => item.trim()).filter(Boolean);
+  const vocabularyText = vocabularyItems.length > 0 ? ` ${vocabularyItems.join(', ')}.` : '';
+
   const lessonFlow = [
     listLine('The topic will be introduced, and the SLOs will be shared with students.'),
     listLine('Students will be introduced to key vocabulary words before the lesson begins.'),
-    line([label('Vocabulary Words:'), body(` ${plan.vocabulary.join(', ')}.`)]),
+    line([label('Vocabulary Words:'), body(vocabularyText)]),
     line([label('Brainstorming will be done by asking questions:')]),
-    ...plan.questions.map(listLine),
+    ...plan.questions.filter((item) => item.trim()).map(listLine),
     line([body("Students' responses will be written on the board.")]),
     line([label('Digital Resource'), body(` ${plan.digitalResource}`)]),
     line([label('Activity 1'), body(` ${plan.activity1Title}`)]),
@@ -103,7 +115,7 @@ export function buildLessonPlannerDocx(plan: LessonPlan) {
 
   const table = new Table({
     width: { size: pageWidth, type: WidthType.DXA },
-    columnWidths: [2_965, 2_705, 5_030],
+    columnWidths: [2_590, 3_890, 4_320],
     borders: allBorders,
     rows: [
       new TableRow({ children: [
@@ -118,7 +130,7 @@ export function buildLessonPlannerDocx(plan: LessonPlan) {
       ] }),
       splitRow('Class:', ` ${plan.classLevel}`, 'Subject:', plan.subject),
       splitRow('Period:', ` ${plan.period}`, 'Topic:', displayTopic(plan)),
-      fullRow([line([label('SLO (s):'), body(` ${plan.slos[0] ?? ''}`)])]),
+      fullRow(sloParagraphs(plan.slos)),
       fullRow([line([label('Skills focused on:'), body(` ${plan.skills}`)])]),
       fullRow([line([label('Resources:'), body(` ${plan.resources}`, { italics: true })])]),
       fullRow([line([label('Methodology:'), body(` ${plan.methodology}`)])]),
@@ -126,7 +138,7 @@ export function buildLessonPlannerDocx(plan: LessonPlan) {
       fullRow([line([label('◎ Values:'), body(` ${plan.values}`)])]),
       fullRow([
         line([label('Success Criteria: Remember to')]),
-        ...plan.successCriteria.map(listLine),
+        ...plan.successCriteria.filter((item) => item.trim()).map(listLine),
       ]),
       fullRow([line([label('AFL Strategies:'), body(` ${plan.afl}`)])]),
       fullRow([line([label('C.W:'), body(` ${plan.classwork}`)])]),
@@ -138,24 +150,24 @@ export function buildLessonPlannerDocx(plan: LessonPlan) {
       ]),
       fullRow([
         line([label('Lesson Evaluation:')]),
-        ...plan.evaluation.map(listLine),
+        ...plan.evaluation.filter((item) => item.trim()).map(listLine),
       ]),
     ],
   });
 
   return new Document({
-    creator: 'My Lesson Planner',
+    creator: 'My School Planner',
     title: `Daily Lesson Plan - ${displayTopic(plan)}`,
     sections: [{
       properties: {
         page: {
           size: { width: 11_906, height: 16_838 },
-          margin: { top: 300, right: 520, bottom: 260, left: 520 },
+          margin: { top: 280, right: 500, bottom: 240, left: 500 },
         },
       },
       children: [
         table,
-        new Paragraph({ children: [label('Sign / Name & Date: Subject Coordinator'), body(' __________________________________')], spacing: { before: 220, after: 120 } }),
+        new Paragraph({ children: [label('Sign / Name & Date: Subject Coordinator'), body(' __________________________________')], spacing: { before: 200, after: 110 } }),
         new Paragraph({ children: [label('Sign / Name & Date: Section Head'), body(' __________________________________')], spacing: { before: 0, after: 0 } }),
       ],
     }],
@@ -164,9 +176,12 @@ export function buildLessonPlannerDocx(plan: LessonPlan) {
 
 export async function downloadLessonPlannerDocx(plan: LessonPlan) {
   const blob = await Packer.toBlob(buildLessonPlannerDocx(plan));
+  const url = window.URL.createObjectURL(blob);
   const link = window.document.createElement('a');
-  link.href = window.URL.createObjectURL(blob);
+  link.href = url;
   link.download = `Lesson Planner_${safeFilePart(plan.subject)}_Class-${safeFilePart(plan.classLevel)}_Week-${safeFilePart(plan.week)}_${safeFilePart(plan.date)}.docx`;
+  window.document.body.appendChild(link);
   link.click();
-  window.setTimeout(() => window.URL.revokeObjectURL(link.href), 500);
+  link.remove();
+  window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 }
